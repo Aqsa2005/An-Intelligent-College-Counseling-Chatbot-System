@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -6,14 +7,33 @@ import Groq from "groq-sdk";
 dotenv.config();
 
 const app = express();
-app.use(cors({ origin: "http://localhost:5173" }));
+
+// Allow frontend requests
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173"
+  })
+);
+
 app.use(express.json());
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+// Groq API configuration
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY
+});
 
+// Health check route
+app.get("/", (req, res) => {
+  res.send("College Counseling Chatbot API is running!");
+});
+
+// Chat API
 app.post("/api/chat", async (req, res) => {
   const { message } = req.body;
-  if (!message) return res.status(400).json({ error: "Message required" });
+
+  if (!message) {
+    return res.status(400).json({ error: "Message required" });
+  }
 
   const prompt = `
 You are a college counseling assistant. You ONLY answer questions related to:
@@ -52,12 +72,18 @@ Rules:
 
     const raw = completion.choices[0].message.content;
     const parsed = JSON.parse(raw);
+
     res.json(parsed);
 
   } catch (err) {
     console.error("Error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Failed to generate chatbot response" });
   }
 });
 
-app.listen(3001, () => console.log("Server running on http://localhost:3001"));
+// Render assigns the PORT automatically
+const PORT = process.env.PORT || 3001;
+
+app.listen(PORT, () => {
+  console.log(`Server started on port ${PORT}`);
+});
